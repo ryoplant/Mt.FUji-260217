@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ふじさんどっち">
+  <meta name="theme-color" content="#0a0e1a">
+  <title>ふじさんどっち</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #00d4ff;
+      --accent2: #ff6b35;
+      --bg: #0a0e1a;
+      --panel: rgba(10, 20, 40, 0.85);
+      --border: rgba(0, 212, 255, 0.3);
+      --text: #e0f0ff;
+      --dim: rgba(224, 240, 255, 0.5);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* ===== SPLASH ===== */
+    #splash {
+      position: fixed; inset: 0; z-index: 100;
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+
+    .splash-mountain {
+      width: 200px; height: 120px;
+      margin-bottom: 20px;
+    }
+    .splash-mountain svg { width: 100%; height: 100%; }
+
+    .splash-title {
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 32px; font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 6px;
+      text-shadow: 0 0 30px rgba(0,212,255,0.6);
+      margin-bottom: 6px;
+    }
+    .splash-sub {
+      font-size: 12px; color: var(--dim);
+      letter-spacing: 3px; margin-bottom: 50px;
+      font-family: 'Orbitron', monospace;
+    }
+
+    #startBtn {
+      background: linear-gradient(135deg, var(--accent), #0088aa);
+      border: none; border-radius: 50px;
+      color: #000; font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 16px; font-weight: 700;
+      letter-spacing: 3px; padding: 16px 44px;
+      cursor: pointer;
+      box-shadow: 0 0 40px rgba(0,212,255,0.4), 0 4px 20px rgba(0,0,0,0.5);
+      transition: all 0.2s;
+    }
+    #startBtn:active { transform: scale(0.96); }
+
+    .splash-note {
+      margin-top: 20px; font-size: 11px;
+      color: var(--dim); text-align: center;
+      line-height: 1.9; max-width: 260px;
+    }
+
+    /* ===== APP ===== */
+    #app { display: none; flex-direction: column; height: 100dvh; }
+
+    /* ===== TAB BAR ===== */
+    .tab-bar {
+      display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+      z-index: 50;
+      background: rgba(10, 14, 26, 0.95);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    .tab-btn {
+      flex: 1; padding: 12px 8px 10px;
+      background: none; border: none; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      color: var(--dim); font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 10px; letter-spacing: 0.5px;
+      transition: all 0.2s;
+    }
+    .tab-btn.active { color: var(--accent); }
+    .tab-btn svg { width: 22px; height: 22px; }
+    .tab-btn.active svg { filter: drop-shadow(0 0 6px var(--accent)); }
+
+    .view { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .view.active { display: flex; }
+
+    /* ===== AR VIEW ===== */
+    #arView {
+      position: relative; height: 100dvh; width: 100%;
+      padding-bottom: 80px;
+    }
+    #cameraFeed {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    #arCanvas {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+    }
+    .ar-hud {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 50px 16px 16px;
+      background: linear-gradient(to bottom, rgba(10,14,26,0.8) 0%, transparent 100%);
+      pointer-events: none;
+    }
+    .ar-app-name {
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 14px; font-weight: 700;
+      letter-spacing: 4px; color: var(--accent);
+      text-shadow: 0 0 16px rgba(0,212,255,0.5);
+      margin-bottom: 4px;
+    }
+    .ar-coords { font-size: 10px; color: var(--dim); font-family: 'Orbitron', monospace; }
+
+    .ar-no-camera {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at center, #0d1a2e 0%, #0a0e1a 100%);
+    }
+
+    .ar-bottom {
+      position: absolute; bottom: 100px; left: 0; right: 0;
+      display: flex; justify-content: center;
+      pointer-events: none;
+    }
+    .ar-info-card {
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px 24px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .ar-distance {
+      font-family: 'Orbitron', monospace;
+      font-size: 28px; font-weight: 900;
+      color: var(--accent);
+      text-shadow: 0 0 20px rgba(0,212,255,0.5);
+    }
+    .ar-distance-unit { font-size: 13px; font-weight: 400; color: var(--dim); }
+    .ar-bearing-label { font-size: 11px; color: var(--dim); margin-top: 4px; letter-spacing: 1px; }
+
+    /* ===== COMPASS VIEW ===== */
+    #compassView {
+      height: 100dvh; padding-bottom: 80px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-start;
+      padding-top: 60px;
+      background: radial-gradient(ellipse at 50% 30%, #0d1a35 0%, #0a0e1a 70%);
+    }
+    .compass-header { text-align: center; margin-bottom: 30px; }
+    .compass-header h1 {
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 20px; font-weight: 700;
+      letter-spacing: 5px; color: var(--accent);
+    }
+    .compass-header p { font-size: 11px; color: var(--dim); letter-spacing: 2px; margin-top: 4px; font-family: 'Orbitron', monospace; }
+
+    .compass-wrapper {
+      position: relative; width: 280px; height: 280px; margin: 0 auto;
+    }
+    #compassCanvas { width: 280px; height: 280px; }
+
+    .compass-data {
+      margin-top: 28px; width: 100%; max-width: 340px;
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; padding: 0 20px;
+    }
+    .data-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px; text-align: center;
+    }
+    .data-card.full { grid-column: 1 / -1; }
+    .data-label {
+      font-size: 9px; letter-spacing: 2px;
+      color: var(--dim); margin-bottom: 6px; text-transform: uppercase;
+    }
+    .data-value {
+      font-family: 'Orbitron', monospace;
+      font-size: 22px; font-weight: 700; color: var(--accent);
+    }
+    .data-value.orange { color: var(--accent2); }
+    .data-unit { font-size: 11px; color: var(--dim); margin-left: 3px; }
+
+    /* ===== MAP VIEW ===== */
+    #mapView {
+      height: 100dvh; padding-bottom: 80px;
+      display: flex; flex-direction: column; background: var(--bg);
+    }
+    .map-header { padding: 50px 20px 20px; }
+    .map-header h1 {
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 18px; font-weight: 700;
+      letter-spacing: 4px; color: var(--accent);
+    }
+    .map-header p { font-size: 11px; color: var(--dim); margin-top: 4px; letter-spacing: 1px; font-family: 'Orbitron', monospace; }
+    .map-frame {
+      flex: 1; margin: 0 16px 16px;
+      border-radius: 20px; overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 0 40px rgba(0,212,255,0.1);
+    }
+    #mapIframe { width: 100%; height: 100%; border: none; }
+    .map-actions {
+      padding: 0 16px 16px;
+      display: flex; gap: 10px;
+    }
+    .map-btn {
+      flex: 1; padding: 14px;
+      border-radius: 14px; border: 1px solid var(--border);
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .map-btn.primary {
+      background: linear-gradient(135deg, var(--accent), #0088aa);
+      color: #000; border-color: transparent;
+    }
+    .map-btn.secondary { background: transparent; color: var(--text); }
+    .map-btn:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-mountain">
+    <svg viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0a0e1a"/>
+          <stop offset="100%" stop-color="#0d1a35"/>
+        </linearGradient>
+        <linearGradient id="mtGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c8e8ff"/>
+          <stop offset="40%" stop-color="#7ab3d4"/>
+          <stop offset="100%" stop-color="#3a6b8a"/>
+        </linearGradient>
+        <linearGradient id="snowGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="#c8dfe8"/>
+        </linearGradient>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect width="200" height="120" fill="url(#skyGrad)"/>
+      <circle cx="20" cy="15" r="1" fill="white" opacity="0.6"/>
+      <circle cx="45" cy="8" r="0.8" fill="white" opacity="0.4"/>
+      <circle cx="160" cy="12" r="1" fill="white" opacity="0.5"/>
+      <circle cx="180" cy="20" r="0.7" fill="white" opacity="0.3"/>
+      <circle cx="130" cy="5" r="1.2" fill="white" opacity="0.7"/>
+      <path d="M30 110 L100 18 L170 110 Z" fill="url(#mtGrad)"/>
+      <path d="M100 18 L78 52 Q86 45 100 48 Q114 45 122 52 Z" fill="url(#snowGrad)" opacity="0.95" filter="url(#glow)"/>
+      <path d="M0 110 Q50 105 100 108 Q150 105 200 110 L200 120 L0 120 Z" fill="#1a2d45" opacity="0.8"/>
+      <circle cx="100" cy="25" r="15" fill="rgba(0,212,255,0.08)"/>
+    </svg>
+  </div>
+
+  <div class="splash-title">ふじさんどっち</div>
+  <div class="splash-sub">FUJISAN DOCCHI</div>
+
+  <button id="startBtn" onclick="startApp()">🗻 スタート</button>
+
+  <div class="splash-note">
+    位置情報・カメラ・方位センサーの<br>
+    許可ダイアログが表示されます<br>
+    すべて「許可」してください
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- AR TAB -->
+  <div class="view active" id="arView">
+    <video id="cameraFeed" autoplay playsinline muted></video>
+    <canvas id="arCanvas"></canvas>
+
+    <div class="ar-hud">
+      <div class="ar-app-name">ふじさんどっち</div>
+      <div class="ar-coords" id="arCoords">位置情報を取得中...</div>
+    </div>
+
+    <div class="ar-no-camera" id="noCameraMsg" style="display:none">
+      <div style="text-align:center; padding:20px;">
+        <div style="font-size:48px; margin-bottom:16px;">📷</div>
+        <div style="font-family:'Zen Kaku Gothic New',sans-serif; font-size:14px; font-weight:700; color:var(--accent); margin-bottom:8px;">カメラ未使用モード</div>
+        <div style="font-size:12px; color:var(--dim); line-height:1.8;">コンパスタブで方向を<br>確認できます</div>
+      </div>
+    </div>
+
+    <div class="ar-bottom">
+      <div class="ar-info-card">
+        <div class="ar-distance">
+          <span id="arDist">---</span>
+          <span class="ar-distance-unit"> km</span>
+        </div>
+        <div class="ar-bearing-label" id="arBearing">方位角: ---°</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPASS TAB -->
+  <div class="view" id="compassView">
+    <div class="compass-header">
+      <h1>ふじさんどっち</h1>
+      <p>COMPASS MODE</p>
+    </div>
+    <div class="compass-wrapper">
+      <canvas id="compassCanvas" width="560" height="560" style="width:280px;height:280px;"></canvas>
+    </div>
+    <div class="compass-data">
+      <div class="data-card">
+        <div class="data-label">距離</div>
+        <div class="data-value" id="cmpDist">---<span class="data-unit">km</span></div>
+      </div>
+      <div class="data-card">
+        <div class="data-label">方位角</div>
+        <div class="data-value orange" id="cmpBearing">---<span class="data-unit">°</span></div>
+      </div>
+      <div class="data-card">
+        <div class="data-label">現在の向き</div>
+        <div class="data-value" id="cmpHeading">---<span class="data-unit">°</span></div>
+      </div>
+      <div class="data-card">
+        <div class="data-label">富士山との差</div>
+        <div class="data-value orange" id="cmpDiff">---<span class="data-unit">°</span></div>
+      </div>
+      <div class="data-card full" style="background:rgba(255,107,53,0.08);border-color:rgba(255,107,53,0.3);">
+        <div class="data-label">現在地</div>
+        <div style="font-family:'Orbitron',monospace;font-size:13px;color:var(--text);" id="cmpPosition">位置情報を取得中...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAP TAB -->
+  <div class="view" id="mapView">
+    <div class="map-header">
+      <h1>ふじさんどっち</h1>
+      <p>MAP MODE</p>
+    </div>
+    <div class="map-frame">
+      <iframe id="mapIframe"
+        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d51812.87!2d138.6958!3d35.3606!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x6019629a42fdc899%3A0xa6a1fcc916f3a4a6!2z5a-M5Lqk5bGx!5e0!3m2!1sja!2sjp"
+        allowfullscreen="" loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade">
+      </iframe>
+    </div>
+    <div class="map-actions">
+      <button class="map-btn secondary" onclick="openRouteMaps()">🗺️ 現在地→富士山</button>
+      <button class="map-btn primary" onclick="openGoogleMaps()">🗻 Googleマップで開く</button>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('ar', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="2" y="2" width="20" height="20" rx="3"/>
+        <circle cx="12" cy="11" r="3"/>
+        <path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/>
+      </svg>
+      ARカメラ
+    </button>
+    <button class="tab-btn" onclick="switchTab('compass', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/>
+        <polygon points="12,5 14,12 12,19 10,12" fill="currentColor" opacity="0.3"/>
+        <polygon points="12,5 14,12 12,10 10,12" fill="currentColor"/>
+        <circle cx="12" cy="12" r="2" fill="currentColor"/>
+      </svg>
+      コンパス
+    </button>
+    <button class="tab-btn" onclick="switchTab('map', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/>
+        <path d="M9 3v15M15 6v15"/>
+      </svg>
+      マップ
+    </button>
+  </div>
+</div>
+
+<script>
+const FUJI = { lat: 35.3606255, lng: 138.7273634 };
+
+let state = {
+  userLat: null, userLng: null,
+  heading: 0, bearing: 0, distance: 0,
+  cameraActive: false,
+  currentTab: 'ar'
+};
+
+async function startApp() {
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  startRenderLoop();
+
+  await requestLocation();
+  await requestOrientation();
+  await requestCamera();
+}
+
+function requestLocation() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) { resolve(); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        updatePosition(pos.coords.latitude, pos.coords.longitude);
+        navigator.geolocation.watchPosition(
+          (p) => updatePosition(p.coords.latitude, p.coords.longitude),
+          null,
+          { enableHighAccuracy: true, maximumAge: 5000 }
+        );
+        resolve();
+      },
+      () => resolve(),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+}
+
+function updatePosition(lat, lng) {
+  state.userLat = lat;
+  state.userLng = lng;
+  state.bearing = calcBearing(lat, lng, FUJI.lat, FUJI.lng);
+  state.distance = calcDistance(lat, lng, FUJI.lat, FUJI.lng);
+  const dist = state.distance.toFixed(1);
+  const bearing = Math.round(state.bearing);
+  document.getElementById('arDist').textContent = dist;
+  document.getElementById('arBearing').textContent = `方位角: ${bearing}° (${bearingToDir(bearing)})`;
+  document.getElementById('arCoords').textContent = `現在地: ${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`;
+}
+
+async function requestOrientation() {
+  if (typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission === 'function') {
+    try {
+      const result = await DeviceOrientationEvent.requestPermission();
+      if (result === 'granted') startOrientationListener();
+    } catch(e) {}
+  } else {
+    startOrientationListener();
+  }
+}
+
+function startOrientationListener() {
+  const handler = (e) => {
+    if (e.webkitCompassHeading !== undefined) {
+      state.heading = e.webkitCompassHeading;
+    } else if (e.alpha !== null) {
+      state.heading = (360 - e.alpha) % 360;
+    }
+  };
+  window.addEventListener('deviceorientationabsolute', handler, true);
+  window.addEventListener('deviceorientation', handler, true);
+}
+
+async function requestCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' }
+    });
+    const video = document.getElementById('cameraFeed');
+    video.srcObject = stream;
+    video.play();
+    state.cameraActive = true;
+  } catch(e) {
+    document.getElementById('cameraFeed').style.display = 'none';
+    document.getElementById('noCameraMsg').style.display = 'flex';
+  }
+}
+
+function resizeCanvas() {
+  const ar = document.getElementById('arCanvas');
+  ar.width = window.innerWidth;
+  ar.height = window.innerHeight;
+}
+
+function startRenderLoop() {
+  function loop() {
+    if (state.currentTab === 'ar') drawAR();
+    if (state.currentTab === 'compass') drawCompass();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+function drawAR() {
+  const canvas = document.getElementById('arCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.08)';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  const cx = W/2, cy = H/2;
+
+  if (state.userLat !== null) {
+    const relAngle = ((state.bearing - state.heading) % 360 + 360) % 360;
+    const rad = (relAngle - 90) * Math.PI / 180;
+    const arrowLen = Math.min(W, H) * 0.28;
+    const ax = cx + Math.cos(rad) * arrowLen;
+    const ay = cy + Math.sin(rad) * arrowLen;
+
+    const gradient = ctx.createRadialGradient(cx, cy, 20, cx, cy, 80);
+    gradient.addColorStop(0, 'rgba(0,212,255,0.15)');
+    gradient.addColorStop(1, 'transparent');
+    ctx.fillStyle = gradient;
+    ctx.beginPath(); ctx.arc(cx, cy, 80, 0, Math.PI*2); ctx.fill();
+
+    const t = Date.now() / 1000;
+    for (let i = 0; i < 3; i++) {
+      const phase = (t * 0.8 + i * 0.4) % 1;
+      ctx.strokeStyle = `rgba(0,212,255,${(1-phase)*0.4})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, 40+phase*160, 0, Math.PI*2); ctx.stroke();
+    }
+
+    ctx.shadowBlur = 20; ctx.shadowColor = '#00d4ff';
+    ctx.strokeStyle = 'rgba(0,212,255,0.5)';
+    ctx.lineWidth = 2; ctx.setLineDash([8,6]);
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(ax,ay); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const headLen = 22, headAngle = 0.4;
+    ctx.strokeStyle = '#00d4ff'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(ax - headLen*Math.cos(rad-headAngle), ay - headLen*Math.sin(rad-headAngle));
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(ax - headLen*Math.cos(rad+headAngle), ay - headLen*Math.sin(rad+headAngle));
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    const labelX = ax + Math.cos(rad)*30;
+    const labelY = ay + Math.sin(rad)*30;
+    ctx.fillStyle = 'rgba(0,212,255,0.15)';
+    ctx.beginPath(); ctx.roundRect(labelX-36, labelY-14, 72, 28, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,212,255,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#00d4ff';
+    ctx.font = 'bold 13px Orbitron, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('🗻 富士山', labelX, labelY+5);
+
+  } else {
+    const t = Date.now() / 800;
+    ctx.strokeStyle = `rgba(0,212,255,${0.3+0.3*Math.sin(t)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, 50, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,212,255,0.7)';
+    ctx.font = '12px Orbitron, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('GPS取得中...', cx, cy+70);
+  }
+}
+
+function drawCompass() {
+  const canvas = document.getElementById('compassCanvas');
+  const ctx = canvas.getContext('2d');
+  const cx = 280, cy = 280, R = 240;
+  ctx.clearRect(0, 0, 560, 560);
+
+  const grd = ctx.createRadialGradient(cx,cy,R-20,cx,cy,R+10);
+  grd.addColorStop(0, 'rgba(0,212,255,0.2)');
+  grd.addColorStop(1, 'transparent');
+  ctx.fillStyle = grd;
+  ctx.beginPath(); ctx.arc(cx,cy,R+10,0,Math.PI*2); ctx.fill();
+
+  const face = ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+  face.addColorStop(0, 'rgba(10,30,60,0.95)');
+  face.addColorStop(1, 'rgba(5,10,20,0.95)');
+  ctx.fillStyle = face;
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,212,255,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-state.heading * Math.PI) / 180);
+
+  for (let i = 0; i < 360; i += 5) {
+    const rad = (i*Math.PI)/180;
+    const isMain = i%90===0, isSub = i%45===0, isMed = i%10===0;
+    const innerR = isMain ? R-34 : isSub ? R-28 : isMed ? R-22 : R-15;
+    ctx.strokeStyle = `rgba(0,212,255,${isMain?0.9:isSub?0.7:isMed?0.4:0.2})`;
+    ctx.lineWidth = isMain ? 3 : isSub ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(Math.sin(rad)*innerR, -Math.cos(rad)*innerR);
+    ctx.lineTo(Math.sin(rad)*(R-4), -Math.cos(rad)*(R-4));
+    ctx.stroke();
+  }
+
+  [['N',0],['E',90],['S',180],['W',270]].forEach(([label,deg]) => {
+    const rad = (deg*Math.PI)/180;
+    ctx.save();
+    ctx.translate(Math.sin(rad)*(R-54), -Math.cos(rad)*(R-54));
+    ctx.rotate(rad);
+    ctx.fillStyle = label==='N' ? '#ff4444' : 'rgba(0,212,255,0.9)';
+    ctx.font = 'bold 26px Orbitron, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  });
+
+  [['NE',45],['SE',135],['SW',225],['NW',315]].forEach(([label,deg]) => {
+    const rad = (deg*Math.PI)/180;
+    ctx.save();
+    ctx.translate(Math.sin(rad)*(R-52), -Math.cos(rad)*(R-52));
+    ctx.rotate(rad);
+    ctx.fillStyle = 'rgba(0,212,255,0.5)';
+    ctx.font = '500 14px Orbitron, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  });
+
+  ctx.restore();
+
+  const fujiRad = ((state.bearing - state.heading - 90) * Math.PI) / 180;
+  const fujiLen = R - 30;
+  const ax = cx + Math.cos(fujiRad)*fujiLen;
+  const ay = cy + Math.sin(fujiRad)*fujiLen;
+
+  const fGrad = ctx.createLinearGradient(cx,cy,ax,ay);
+  fGrad.addColorStop(0, 'transparent');
+  fGrad.addColorStop(1, 'rgba(255,107,53,0.9)');
+  ctx.strokeStyle = fGrad; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(ax,ay); ctx.stroke();
+
+  ctx.fillStyle = '#ff6b35';
+  ctx.shadowBlur = 16; ctx.shadowColor = '#ff6b35';
+  ctx.beginPath();
+  ctx.moveTo(ax+Math.cos(fujiRad)*14, ay+Math.sin(fujiRad)*14);
+  ctx.lineTo(ax+Math.cos(fujiRad+2.5)*12, ay+Math.sin(fujiRad+2.5)*12);
+  ctx.lineTo(ax+Math.cos(fujiRad-2.5)*12, ay+Math.sin(fujiRad-2.5)*12);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.font = '22px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🗻', cx+Math.cos(fujiRad)*(fujiLen+22), cy+Math.sin(fujiRad)*(fujiLen+22));
+
+  ctx.fillStyle = 'rgba(0,212,255,0.3)';
+  ctx.beginPath(); ctx.arc(cx,cy,20,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#00d4ff';
+  ctx.beginPath(); ctx.arc(cx,cy,6,0,Math.PI*2); ctx.fill();
+
+  if (state.userLat !== null) {
+    document.getElementById('cmpDist').innerHTML = `${state.distance.toFixed(1)}<span class="data-unit">km</span>`;
+    document.getElementById('cmpBearing').innerHTML = `${Math.round(state.bearing)}<span class="data-unit">°</span>`;
+    document.getElementById('cmpPosition').textContent = `${state.userLat.toFixed(4)}°N, ${state.userLng.toFixed(4)}°E`;
+    const diff = Math.round(((state.bearing-state.heading)%360+360)%360);
+    const d = diff>180 ? diff-360 : diff;
+    document.getElementById('cmpDiff').innerHTML = `${d>0?'+':''}${d}<span class="data-unit">°</span>`;
+  }
+  document.getElementById('cmpHeading').innerHTML = `${Math.round(state.heading)}<span class="data-unit">°</span>`;
+}
+
+function calcBearing(lat1,lng1,lat2,lng2) {
+  const φ1=lat1*Math.PI/180, φ2=lat2*Math.PI/180, Δλ=(lng2-lng1)*Math.PI/180;
+  const y=Math.sin(Δλ)*Math.cos(φ2);
+  const x=Math.cos(φ1)*Math.sin(φ2)-Math.sin(φ1)*Math.cos(φ2)*Math.cos(Δλ);
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+
+function calcDistance(lat1,lng1,lat2,lng2) {
+  const R=6371, Δφ=(lat2-lat1)*Math.PI/180, Δλ=(lng2-lng1)*Math.PI/180;
+  const a=Math.sin(Δφ/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(Δλ/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function bearingToDir(b) {
+  return ['北','北東','東','南東','南','南西','西','北西'][Math.round(b/45)%8];
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  state.currentTab = tab;
+  document.getElementById({ar:'arView',compass:'compassView',map:'mapView'}[tab]).classList.add('active');
+  btn.classList.add('active');
+}
+
+function openGoogleMaps() {
+  window.open('https://maps.google.com/?q=35.3606255,138.7273634', '_blank');
+}
+function openRouteMaps() {
+  const base = 'https://maps.google.com/maps?daddr=35.3606255,138.7273634';
+  window.open(state.userLat ? `${base}&saddr=${state.userLat},${state.userLng}` : base, '_blank');
+}
+</script>
+</body>
+</html>
